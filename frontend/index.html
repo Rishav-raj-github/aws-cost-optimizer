@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS Cloud Cost Optimizer Dashboard</title>
+  <!-- SEO & Meta Headers -->
+  <meta name="description" content="Advanced AWS cost optimization engine and dashboard. Detect idle resources, stop unattached EBS volumes, upgrade gp2 storage, and release unassociated IPs.">
+  <meta name="theme-color" content="#090d16">
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Load Chart.js CDN for graphics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <!-- Custom Cloud-Savings SVG -->
+          <svg viewBox="0 0 24 24">
+            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"/>
+            <path d="M12 10v4M10 12h4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="brand-text">OptiCloud AWS</span>
+      </div>
+      
+      <nav style="flex-grow: 1;">
+        <ul class="nav-menu">
+          <li class="nav-item active">
+            <a href="#">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              Dashboard
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" onclick="fetchRecommendations(); return false;">
+              <svg viewBox="0 0 24 24"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+              Scan Resources
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#" id="btn-settings">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </a>
+          </li>
+        </ul>
+      </nav>
+      
+      <!-- Connection Status indicator in Footer -->
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span style="color: var(--text-secondary);">AWS Agent</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span id="conn-status-dot" class="status-dot"></span>
+            <span id="conn-status-text" style="font-weight: 600;">Connecting...</span>
+          </div>
+        </div>
+        <div class="status-row" style="margin-top: 6px;">
+          <span style="color: var(--text-muted);">Region</span>
+          <span style="font-family: monospace; color: var(--text-secondary);">us-east-1</span>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- Main Content Workspace -->
+    <main class="main-content">
+      
+      <!-- Header Section -->
+      <header class="content-header">
+        <div class="header-title-area">
+          <h2>Cost Optimization Dashboard</h2>
+          <p>Scans, aggregates, and safely automates resource savings across your AWS environment.</p>
+        </div>
+        
+        <div class="action-buttons">
+          <button id="btn-refresh" class="btn btn-secondary" title="Re-scan all AWS resources">
+            <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Scan AWS
+          </button>
+        </div>
+      </header>
+      
+      <!-- KPI Score Grid Row -->
+      <section class="kpi-grid">
+        <!-- Potential Savings Card -->
+        <div class="kpi-card savings">
+          <div class="kpi-header">
+            <span>Potential Monthly Savings</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+          </div>
+          <div class="kpi-content">
+            <span id="stat-savings" class="metric-value">$0.00</span>
+            <span class="metric-change positive">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+              Immediate Reclamation
+            </span>
+          </div>
+        </div>
+        
+        <!-- Active Alerts Card -->
+        <div class="kpi-card resources">
+          <div class="kpi-header">
+            <span>Active Recommendations</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+          </div>
+          <div class="kpi-content">
+            <span id="stat-active-recommendations" class="metric-value">0</span>
+            <span class="metric-change neutral">Pending manual review</span>
+          </div>
+        </div>
+        
+        <!-- Savings Realized Card -->
+        <div class="kpi-card remediated">
+          <div class="kpi-header">
+            <span>Savings Realized</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+          </div>
+          <div class="kpi-content">
+            <span id="stat-savings-realized" class="metric-value">$0.00</span>
+            <span class="metric-change positive">
+              <span id="stat-optimized-count">0</span> resources optimized
+            </span>
+          </div>
+        </div>
+        
+        <!-- Infrastructure Efficiency Score Card -->
+        <div class="kpi-card score">
+          <div class="kpi-header">
+            <span>Efficiency Score</span>
+            <div class="kpi-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+          </div>
+          <div class="kpi-content" style="position: relative;">
+            <span id="stat-efficiency-score" class="metric-value" style="opacity: 0;">80%</span>
+            <span class="metric-change positive" style="margin-top: 14px;">Excellent target health</span>
+            
+            <!-- Circular Gauge Graphic overlay -->
+            <div class="efficiency-gauge-container">
+              <svg class="efficiency-svg" width="60" height="60" viewBox="0 0 60 60">
+                <circle class="efficiency-bg-circle" cx="30" cy="30" r="28" />
+                <circle id="efficiency-circle" class="efficiency-fill-circle" cx="30" cy="30" r="28" />
+              </svg>
+              <div id="efficiency-score-value" class="efficiency-text">0%</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Interactive Visual Charts Row -->
+      <section class="charts-grid">
+        <!-- Savings Share by Service -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Savings Share by Service</h3>
+              <span class="chart-subtitle">Percentage potential monthly reduction</span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="service-savings-chart"></canvas>
+          </div>
+        </div>
+        
+        <!-- Savings Forecast Cumulative -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>6-Month Savings Cumulative Projection</h3>
+              <span class="chart-subtitle">Estimated compound savings if items are optimized</span>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="savings-trend-chart"></canvas>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Filter and Query Options Row -->
+      <section class="filter-bar">
+        <div class="service-filters">
+          <button class="filter-btn active" data-service="ALL">All Services</button>
+          <button class="filter-btn" data-service="EC2">EC2 Compute</button>
+          <button class="filter-btn" data-service="EBS">EBS Volumes</button>
+          <button class="filter-btn" data-service="RDS">RDS Databases</button>
+          <button class="filter-btn" data-service="EIP">Elastic IPs</button>
+          <button class="filter-btn" data-service="Snapshots">EBS Snapshots</button>
+          <button class="filter-btn" data-service="ELB">Load Balancers</button>
+        </div>
+        
+        <div class="search-input-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" class="search-input" placeholder="Search by name, ID or tags...">
+        </div>
+      </section>
+      
+      <!-- Main Action Recommendations Table -->
+      <section class="recommendations-panel">
+        <div class="table-wrapper">
+          <table class="resource-table">
+            <thead>
+              <tr>
+                <th style="width: 130px;">Service</th>
+                <th style="width: 200px;">Resource Name</th>
+                <th style="width: 180px;">Category</th>
+                <th style="width: 100px;">Region</th>
+                <th style="width: 100px;">Monthly Cost</th>
+                <th style="width: 100px;">Monthly Savings</th>
+                <th style="max-width: 320px;">Reason & Analysis</th>
+                <th style="width: 120px; text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            
+            <!-- Loader template spinner -->
+            <tbody id="table-loader" style="display: none;">
+              <tr>
+                <td colspan="8" style="text-align: center; padding: 60px;">
+                  <div style="display: inline-block; width: 30px; height: 30px; border: 3px solid rgba(99, 102, 241, 0.2); border-radius: 50%; border-top-color: var(--accent-primary); animation: spin 0.8s linear infinite; margin-bottom: 12px;"></div>
+                  <div style="color: var(--text-secondary); font-size: 13px;">Analyzing AWS resource infrastructure topology...</div>
+                </td>
+              </tr>
+            </tbody>
+            
+            <!-- Recommendations Table Body content -->
+            <tbody id="recommendations-table-body">
+              <!-- Dynamically populated from app.js -->
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Empty State Row -->
+        <div id="table-empty-state" class="empty-state" style="display: none;">
+          <div class="empty-state-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h3>Infrastructure Fully Optimized!</h3>
+          <p>No cost optimization recommendations pending for the selected query filters.</p>
+        </div>
+      </section>
+      
+    </main>
+  </div>
+  
+  <!-- Slide-out Drawer Terminal for live execution outputs -->
+  <section id="log-drawer" class="log-drawer">
+    <div class="log-drawer-header">
+      <div class="log-drawer-title">
+        <span style="display:inline-block; width: 8px; height: 8px; border-radius:50%; background: var(--accent-primary); animation: pulse 1.5s infinite;"></span>
+        AWS REMEDIATION ENGINE TERMINAL LOGS
+      </div>
+      <button id="log-drawer-close-btn" class="log-drawer-close">CLOSE [X]</button>
+    </div>
+    <div id="terminal-content" class="terminal-window">
+      <div class="terminal-line system">[SYS] Initialization complete. Server telemetry scanner idle. Ready for command pipeline execution.</div>
+    </div>
+  </section>
+
+  <!-- Settings Dropdown Modal Dialog -->
+  <div id="settings-modal" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3>Dashboard Configuration</h3>
+        <button id="modal-close-btn" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        
+        <!-- Mock Mode Toggle -->
+        <div class="toggle-wrapper">
+          <div class="toggle-info">
+            <span class="toggle-label">Enable Mock Simulator Mode</span>
+            <span class="toggle-desc">Returns pre-configured high-fidelity sandbox profiles without executing AWS billing requests.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settings-mock-mode" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <!-- Dry Run Mode Toggle -->
+        <div class="toggle-wrapper">
+          <div class="toggle-info">
+            <span class="toggle-label">Remediation Dry-Run Mode</span>
+            <span class="toggle-desc">Simulates safe verification logs inside the execution engine. Does not mutate resource statuses.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settings-dry-run" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        
+        <!-- API URL Config -->
+        <div class="form-group">
+          <label for="settings-api-url">REST API invoke URL</label>
+          <input type="text" id="settings-api-url" class="form-input" placeholder="https://<id>.execute-api.<region>.amazonaws.com/prod">
+          <p style="font-size:10px; color: var(--text-muted); margin-top: 2px;">Used to connect to the deployed AWS API Gateway REST endpoint when Mock Simulator is disabled.</p>
+        </div>
+        
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn btn-secondary">Cancel</button>
+        <button id="btn-save-settings" class="btn btn-primary">Save Config</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Javascript Modules -->
+  <script src="mock-data.js"></script>
+  <script src="chart-config.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Animation Keyframes -->
+  <style>
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# AWS Target region for deployment and analysis scans
+aws_region = "us-east-1"
+
+# Environment lifecycle tag
+environment = "prod"
+
+# Name prefix prepended to created resources
+resource_prefix = "aws-cost-optimizer"
+
+# Toggle Mock Mode:
+# - true: Returns advanced multi-region simulated resource telemetry (no cost, zero credentials needed)
+# - false: Scans real AWS resources in your target region and performs true boto3 remediations
+mock_mode = true

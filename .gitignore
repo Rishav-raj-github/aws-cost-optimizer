@@ -1,0 +1,18 @@
+# Terraform directories and states
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+*.zip
+
+# Python caches and local runtime logs
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+local-dev-server.log
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
